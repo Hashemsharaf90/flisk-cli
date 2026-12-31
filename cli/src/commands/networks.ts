@@ -374,7 +374,9 @@ function formatNetworksHeaderSubtitle(
   env: NodeJS.ProcessEnv = process.env,
 ): string {
   if (isNative) return "Local processes (no Docker, no Tilt)";
-  if (baseDomain) return `Domain: http://${baseDomain}:${httpPort}`;
+  if (baseDomain) {
+    return `Domain: http://${baseDomain}${httpPort && httpPort !== 80 ? `:${httpPort}` : ""}`;
+  }
   if (env.FLISK_SERVICE_BASE_URL) return `Base URL: ${env.FLISK_SERVICE_BASE_URL}`;
   const publicHost = env.FLISK_PUBLIC_HOST;
   if (publicHost) {
@@ -389,7 +391,7 @@ function formatNetworksHeaderSubtitle(
     const portSuffix = !hasExplicitPort && httpPort && httpPort !== 80 ? `:${httpPort}` : "";
     return `Domain: http://${publicHost}${portSuffix}`;
   }
-  return `Domain: http://localhost${httpPort ? `:${httpPort}` : ""}`;
+  return `Domain: http://localhost${httpPort && httpPort !== 80 ? `:${httpPort}` : ""}`;
 }
 
 export const networksCommand = addProjectOption(

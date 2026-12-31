@@ -293,15 +293,15 @@ describe("resolveServiceUrl", () => {
     ).toBeUndefined();
   });
 
-  it("resolves URLs with an explicit baseDomain for flisk networks", () => {
+  it("resolves URLs with an explicit baseDomain for flisk networks without default port 80 (#1577)", () => {
     expect(
       resolveServiceUrl(makeResource("web", "frontend", { basePath: "/ui" }), 80, "acme.localhost"),
-    ).toBe("http://app.acme.localhost:80/ui");
+    ).toBe("http://app.acme.localhost/ui");
     expect(resolveServiceUrl(makeResource("orders-api", "backend"), 80, "acme.localhost")).toBe(
-      "http://api.acme.localhost:80/api/orders",
+      "http://api.acme.localhost/api/orders",
     );
     expect(resolveServiceUrl(makeResource("vote", "bring-your-own"), 80, "localhost")).toBe(
-      "http://api.localhost:80/api/vote/",
+      "http://api.localhost/api/vote/",
     );
     expect(
       resolveServiceUrl(
@@ -309,7 +309,10 @@ describe("resolveServiceUrl", () => {
         80,
         "acme.localhost",
       ),
-    ).toBe("http://web.acme.localhost:80");
+    ).toBe("http://web.acme.localhost");
+    expect(resolveServiceUrl(makeResource("orders-api", "backend"), 8080, "acme.localhost")).toBe(
+      "http://api.acme.localhost:8080/api/orders",
+    );
   });
 
   it("resolves URLs for an imported Compose project with bring-your-own services only", () => {
