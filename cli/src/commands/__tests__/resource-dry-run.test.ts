@@ -182,7 +182,8 @@ describe("resource scaffolding preview", () => {
   const legacyManifest = { appName: "sample", type: "backend", stack: "shop", port: 4100 };
   const existsAsBackend = "sample already exists as a backend; remove it or pick another name";
   const existsInStack = "sample already exists in stack shop; remove it or pick another name";
-  const existsOnPort = "sample already exists on port 4100; remove it or pick another name";
+  const existsOnPort =
+    "sample already exists with port 4100 (--port 4101 does not match); remove it or pick another name";
   const existsAsSdk = "sample already exists as a sdk; remove it or pick another name";
   const conflictingRegistrations: [string, Record<string, unknown>, string[], string][] = [
     ["worker over backend", backendManifest, registerArgs("worker"), existsAsBackend],
@@ -216,6 +217,42 @@ describe("resource scaffolding preview", () => {
       expect(snapshot(root)).toEqual(before);
     },
   );
+
+  it("explains --port mismatch against existing resource port with re-run guidance (#1580)", () => {
+    const root = createTempProject({
+      files: {
+        "services/app/web/service.json": JSON.stringify({
+          appName: "web",
+          appType: "frontend",
+          stack: "app",
+          framework: "react",
+          port: 3000,
+        }),
+      },
+    });
+    const result = runFlisk(
+      [
+        "resource",
+        "web",
+        "--type",
+        "frontend",
+        "--stack",
+        "app",
+        "--framework",
+        "react",
+        "--port",
+        "3500",
+        "--json",
+      ],
+      { cwd: root, input: "" },
+    );
+    expect(result.status).not.toBe(0);
+    const envelope = JSON.parse(result.stdout);
+    expect(envelope.errors[0].message).toContain(
+      "web already exists with port 3000 (--port 3500 does not match)",
+    );
+    expect(envelope.errors[0].suggestions[0]).toContain("Re-run with --port 3000");
+  });
 
   it("reports nothing to do and leaves a matching registration byte-identical", () => {
     const root = createTempProject({

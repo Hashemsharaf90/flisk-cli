@@ -2563,7 +2563,11 @@ export const resourceCommand = addProjectOption(
         if (stackConflict && typeof existingStackName === "string") {
           details.push(`in stack ${existingStackName}`);
         }
-        if (portConflict) details.push(`on port ${existingRegistrationPort}`);
+        if (portConflict) {
+          details.push(
+            `with port ${existingRegistrationPort} (--port ${requestedPort} does not match)`,
+          );
+        }
         if (frameworkConflict) {
           details.push(
             existingFramework ? `with framework ${existingFramework}` : "with no framework",
@@ -2572,10 +2576,18 @@ export const resourceCommand = addProjectOption(
         if (languageConflict) {
           details.push(existingLanguage ? `with language ${existingLanguage}` : "with no language");
         }
+        const onlyPortConflict =
+          portConflict &&
+          !hasTypeConflict &&
+          !stackConflict &&
+          !frameworkConflict &&
+          !languageConflict;
         throw new FliskError(
           `${resourceName} already exists${details.length > 0 ? ` ${details.join(" ")}` : ""}; remove it or pick another name.`,
           [
-            "Re-run with the same type, stack, port, framework and language to re-register it unchanged",
+            onlyPortConflict
+              ? `Re-run with --port ${existingRegistrationPort}, omit --port to keep it, or pick another name`
+              : "Re-run with the same type, stack, port, framework and language to re-register it unchanged",
             `Existing resource: ${finalResourcePath}`,
           ],
         );
