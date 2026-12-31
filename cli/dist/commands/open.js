@@ -308,6 +308,19 @@ async function waitForFrontend(projectRoot, targets, shouldWait, onWait) {
     });
     return { ...(first ? { first } : {}), failure };
 }
+function outsideProjectError(resource) {
+    const trimmed = resource?.trim();
+    if (trimmed) {
+        return {
+            message: `Not in a Flisk project, so "${trimmed}" cannot be opened.`,
+            suggestion: `Run \`flisk project --yes\` first, or \`flisk open ${trimmed}\` inside a project.`,
+        };
+    }
+    return {
+        message: "Not in a Flisk project, so there is no frontend to open.",
+        suggestion: "Run `flisk project --yes` first, or `flisk open` inside a project.",
+    };
+}
 /**
  * Opens the first ready frontend, or prints its URL when isPrintOnly is set. Returns the URL,
  * or null when there is no ready frontend.
@@ -316,8 +329,9 @@ export async function openFirstFrontend(projectRootOverride, options = {}) {
     const report = options.isPrintOnly ? console.error : console.log;
     const projectRoot = projectRootOverride ?? findProjectRoot();
     if (!projectRoot) {
-        report(chalk.yellow("Not in a Flisk project, so there is no frontend to open."));
-        report(chalk.gray("Run `flisk project --yes` first, or `flisk open` inside a project."));
+        const outside = outsideProjectError(options.resource);
+        report(chalk.yellow(outside.message));
+        report(chalk.gray(outside.suggestion));
         return null;
     }
     const targets = await listFrontendTargets(projectRoot);
@@ -455,7 +469,8 @@ export const openCommand = addProjectOption(new Command("open"), "open")
         await runJsonCommand("OPEN_FAILED", "flisk open", async () => {
             const projectRoot = findProjectRoot();
             if (!projectRoot) {
-                throw new JsonCommandError("NOT_IN_PROJECT", "Not in a Flisk project, so there is no frontend to open.", ["Run `flisk project --yes` first, or `flisk open` inside a project."]);
+                const outside = outsideProjectError(resource);
+                throw new JsonCommandError("NOT_IN_PROJECT", outside.message, [outside.suggestion]);
             }
             const targets = await listFrontendTargets(projectRoot);
             const namedProblem = findNamedResourceProblem({ projectRoot, name: resource, targets });

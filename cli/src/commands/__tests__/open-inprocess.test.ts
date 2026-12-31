@@ -761,6 +761,16 @@ describe("flisk open, in process", () => {
     expect(openUrl).not.toHaveBeenCalled();
   });
 
+  it("names the requested frontend outside a project in --print mode (#1579)", async () => {
+    await print(createTempDir(), ["nope", "--print"]);
+
+    expect(stdout).toBe("");
+    expect(stderr).toContain('Not in a Flisk project, so "nope" cannot be opened.');
+    expect(stderr).toContain("flisk open nope");
+    expect(process.exitCode).toBe(1);
+    expect(openUrl).not.toHaveBeenCalled();
+  });
+
   it("fails on stderr with no URL when there is no frontend", async () => {
     const root = shopProject();
     vi.mocked(discoverResourcesWithProblems).mockReturnValue({ resources: [], problems: [] });
@@ -996,6 +1006,19 @@ describe("flisk open, in process", () => {
       expect(status).toBe(1);
       expect(envelope.data).toBeNull();
       expect(envelope.errors[0]?.code).toBe("NOT_IN_PROJECT");
+      expect(openUrl).not.toHaveBeenCalled();
+    });
+
+    it("includes the requested resource name in NOT_IN_PROJECT envelope outside a project (#1579)", async () => {
+      const { envelope, status } = await runWithJson(createTempDir(), ["nope", "--json"]);
+
+      expect(status).toBe(1);
+      expect(envelope.data).toBeNull();
+      expect(envelope.errors[0]?.code).toBe("NOT_IN_PROJECT");
+      expect(envelope.errors[0]?.message).toBe(
+        'Not in a Flisk project, so "nope" cannot be opened.',
+      );
+      expect(envelope.errors[0]?.suggestions?.[0]).toContain("flisk open nope");
       expect(openUrl).not.toHaveBeenCalled();
     });
   });
