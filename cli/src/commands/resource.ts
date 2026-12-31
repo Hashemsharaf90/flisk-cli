@@ -2959,7 +2959,7 @@ export const resourceCommand = addProjectOption(
       }
 
       const plan = new ResourceFilePlan();
-      const preview = (): JsonCommandResult => {
+      const preview = (actionOverride?: ResourceReport["action"]): JsonCommandResult => {
         const { files, directories } = plan.preview(projectRoot);
         console.log(chalk.cyan("\nDry run - planned changes:"));
         console.log(chalk.gray(`  Framework: ${resource.framework ?? "N/A"}`));
@@ -2976,9 +2976,12 @@ export const resourceCommand = addProjectOption(
         console.log(
           "\nNo files were written or ports reserved. Run again without --dry-run to apply.",
         );
-        // A preview writes nothing, so a resource it would create is not reported as created.
+        // A preview writes nothing, so a resource it would create is not reported as created,
+        // and an unchanged re-registration stays "unchanged" rather than claiming "registered".
+        const action =
+          actionOverride ?? (resource.action === "created" ? "would-create" : resource.action);
         const planned: ResourceReport =
-          resource.action === "created" ? { ...resource, action: "would-create" } : resource;
+          action === resource.action ? resource : { ...resource, action };
         return { data: { dryRun: true, resource: planned, files, directories } };
       };
 
@@ -2986,7 +2989,7 @@ export const resourceCommand = addProjectOption(
       if (updatedServiceJson) {
         if (workspacesNote) console.log(chalk.yellow(`⚠️  ${workspacesNote}`));
         if (registrationUnchanged) {
-          if (options.dryRun) return preview();
+          if (options.dryRun) return preview("unchanged");
           return report("unchanged");
         }
         // Write updated service.json

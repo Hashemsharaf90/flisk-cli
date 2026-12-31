@@ -242,6 +242,44 @@ describe("resource scaffolding preview", () => {
     expect(snapshot(root)).toEqual(before);
   });
 
+  it("reports action unchanged in --dry-run --json for an unchanged re-registration (#1573)", () => {
+    const root = createTempProject({
+      files: {
+        "existing/service.json": JSON.stringify({
+          $schema: SERVICE_MANIFEST_SCHEMA_URL,
+          schemaVersion: SERVICE_MANIFEST_SCHEMA_VERSION,
+          appName: "sample",
+          appType: "backend",
+          stack: "shop",
+          port: 4100,
+        }),
+      },
+    });
+    const before = snapshot(root);
+    const result = runFlisk(
+      [
+        "resource",
+        "sample",
+        "--type",
+        "backend",
+        "--path",
+        "existing",
+        "--stack",
+        "shop",
+        "--dry-run",
+        "--json",
+      ],
+      { cwd: root, input: "" },
+    );
+    expect(result.status, result.stderr).toBe(0);
+    const envelope = JSON.parse(result.stdout);
+    expect(envelope.errors).toEqual([]);
+    expect(envelope.data.dryRun).toBe(true);
+    expect(envelope.data.resource.action).toBe("unchanged");
+    expect(envelope.data.files).toEqual([]);
+    expect(snapshot(root)).toEqual(before);
+  });
+
   it.each(["migrator", "library"])(
     "registers an existing %s without --type and keeps its appType",
     (appType) => {
